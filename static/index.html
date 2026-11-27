@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MultiLingua AI Summarizer PRO</title>
+<style>
+  :root {
+    --bg: #0b1220; --card: #162033; --card2: #0f1a2b; --line: #27354d;
+    --text: #e6edf7; --muted: #8da0bd; --accent: #38bdf8; --accent2: #818cf8;
+    --err: #f87171; --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+           border-bottom: 1px solid var(--line); padding: .75rem 1rem;
+           padding-top: calc(.75rem + env(safe-area-inset-top)); }
+  .brand { font-weight: 700; font-size: 1.05rem; }
+  nav { display: flex; gap: .5rem; margin-top: .6rem; overflow-x: auto; }
+  main { max-width: 1200px; margin: 0 auto; padding: 1rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
+  .grid-2 { display: grid; gap: 1rem; }
+  @media (min-width: 960px) { .grid-2 { grid-template-columns: 1.4fr 1fr; align-items: start; } }
+  .two { display: grid; gap: 1rem; }
+  @media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; } }
+  .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem; }
+  .stat { background: var(--card2); border-radius: 12px; padding: .9rem; }
+  .stat b { display: block; font-size: 1.4rem; }
+  .stat span, .muted { color: var(--muted); font-size: .85rem; }
+  h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
+  .field { display: grid; gap: .35rem; font-size: .85rem; color: var(--muted); }
+  textarea, select, input[type=file] {
+    width: 100%; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card2); color: var(--text); font: inherit; padding: .6rem;
+  }
+  textarea { min-height: 200px; resize: vertical; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin: .9rem 0; }
+  button, .btn {
+    background: var(--accent); color: #06121f; border: 0; border-radius: 10px;
+    padding: .7rem 1.1rem; font: inherit; font-weight: 600; min-height: 44px;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  }
+  button:disabled { opacity: .55; cursor: wait; }
+  .ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  nav button.active { background: var(--accent); color: #06121f; border-color: var(--accent); }
+  .progress { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; margin: .9rem 0 .35rem; }
+  #bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .3s; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+  .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 99px; padding: .25rem .65rem; font-size: .8rem; }
+  .output { white-space: pre-wrap; line-height: 1.7; background: var(--card2); border-radius: 12px; padding: 1rem; min-height: 120px; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+  .error { color: var(--err); font-size: .9rem; min-height: 1.2em; margin-top: .5rem; }
+  .warn { color: var(--warn); font-size: .85rem; margin-top: .5rem; }
+  .bar-row { display: grid; grid-template-columns: 110px 1fr 44px; gap: .6rem; align-items: center; font-size: .85rem; margin: .45rem 0; }
+  .bar-track { background: var(--card2); border-radius: 6px; height: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .history-item { display: block; width: 100%; text-align: left; background: var(--card2); color: var(--text);
+                  border: 1px solid var(--line); border-radius: 10px; padding: .7rem; margin-bottom: .5rem; font-weight: 400; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">MultiLingua AI Summarizer PRO</div>
+  <nav>
+    <button type="button" data-view="summarize" class="active">Summarize</button>
+    <button type="button" data-view="dashboard">Dashboard</button>
+    <button type="button" data-view="history">History</button>
+  </nav>
+</header>
+
+<main>
+  <section id="view-summarize" class="view grid-2">
+    <form id="form" class="card">
+      <h2>Input</h2>
+      <textarea id="text" placeholder="Paste text in any language…"></textarea>
+      <label class="field" style="margin-top:.75rem">
+        Or upload a file (TXT, MD, PDF, DOCX, or an image). A file takes priority over pasted text.
+        <input id="file" type="file"
+               accept=".txt,.md,.pdf,.docx,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" />
+      </label>
+
+      <div class="options">
+        <label class="field">Output format
+          <select id="format">
+            <option value="paragraph">Paragraph</option>
+            <option value="bullets">Bullets</option>
+            <option value="notes">Study notes</option>
+          </select>
+        </label>
+        <label class="field">Output language
+          <select id="target"><option value="">Same as input</option></select>
+        </label>
+        <label class="field">Engine
+          <select id="engine">
+            <option value="auto">Auto (best available)</option>
+            <option value="abstractive">AI model (mT5)</option>
+            <option value="extractive">Fast (no model)</option>
+          </select>
+        </label>
+        <label class="field">Length: <span id="ratioLabel">30</span>%
+          <input id="ratio" type="range" min="5" max="100" value="30" />
+        </label>
+      </div>
+
+      <button id="go" type="submit">Summarize</button>
+      <div class="progress"><div id="bar"></div></div>
+      <div id="stage" class="muted"></div>
+      <div id="error" class="error"></div>
+    </form>
+
+    <section id="result" class="card" hidden>
+      <h2>Summary</h2>
+      <div id="chips" class="chips"></div>
+      <div id="output" class="output"></div>
+      <div id="warnings" class="warn"></div>
+      <div class="actions">
+        <button id="copy" type="button" class="ghost">Copy</button>
+        <div id="dl" class="actions" style="margin:0"></div>
+      </div>
+    </section>
+  </section>
+
+  <section id="view-dashboard" class="view" hidden>
+    <div class="grid-stats">
+      <div class="stat"><b id="k-total">0</b><span>Summaries</span></div>
+      <div class="stat"><b id="k-in">0</b><span>Words in</span></div>
+      <div class="stat"><b id="k-out">0</b><span>Words out</span></div>
+      <div class="stat"><b id="k-saved">0%</b><span>Words saved</span></div>
+      <div class="stat"><b id="k-tokens">0</b><span>Tokens saved</span></div>
+      <div class="stat"><b id="k-secs">0s</b><span>Avg. time</span></div>
+    </div>
+    <div class="two" style="margin-top:1rem">
+      <div class="card"><h2>By language</h2><div id="c-lang"></div></div>
+      <div class="card"><h2>By input type</h2><div id="c-source"></div></div>
+      <div class="card"><h2>By output format</h2><div id="c-format"></div></div>
+      <div class="card"><h2>Last 14 days</h2><div id="c-day"></div></div>
+    </div>
+  </section>
+
+  <section id="view-history" class="view card" hidden>
+    <h2>Summary history</h2>
+    <div id="history-list" class="muted">Loading…</div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const languages = {};
+const name = (code) => languages[code] || String(code || "—").toUpperCase();
+
+function show(view) {
+  for (const v of document.querySelectorAll(".view")) v.hidden = v.id !== "view-" + view;
+  for (const b of document.querySelectorAll("nav button")) b.classList.toggle("active", b.dataset.view === view);
+  if (view === "dashboard") loadDashboard();
+  if (view === "history") loadHistory();
+}
+
+function setProgress(pct, msg) { $("bar").style.width = pct + "%"; $("stage").textContent = msg || ""; }
+function setBusy(on) { $("go").disabled = on; $("go").textContent = on ? "Working…" : "Summarize"; }
+function setError(msg) { $("error").textContent = msg || ""; }
+
+function renderResult({ id, summary, chips, warnings = [] }) {
+  $("result").hidden = false;
+  $("output").textContent = summary;
+  $("chips").replaceChildren(...chips.map((c) => el("span", "chip", c)));
+  $("warnings").textContent = warnings.join(" ");
+  $("dl").replaceChildren(...["txt", "docx", "pdf"].map((fmt) => {
+    const a = el("a", "btn ghost", fmt.toUpperCase());
+    a.href = `/api/summaries/${id}/export?fmt=${fmt}`;
+    return a;
+  }));
+  $("copy").onclick = () => navigator.clipboard.writeText(summary);
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function handleEvent(ev) {
+  if (ev.type === "progress") setProgress(ev.progress, ev.message);
+  if (ev.type === "error") setError(ev.message);
+  if (ev.type === "result") {
+    setProgress(100, "Done");
+    renderResult({
+      id: ev.id,
+      summary: ev.summary,
+      warnings: ev.warnings,
+      chips: [
+        `Input: ${name(ev.detected_lang)} (${ev.detected_script})`,
+        `Output: ${name(ev.target_lang)}`,
+        `Engine: ${ev.engine}`,
+        `Sections: ${ev.chunks}`,
+        `Duplicates removed: ${ev.duplicates_removed}`,
+        `Tokens saved: ${ev.tokens_saved}`,
+        `${ev.compression}% shorter`,
+        `${ev.seconds}s`,
+      ],
+    });
+  }
+}
+
+async function readStream(body, onEvent) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let sep;
+    while ((sep = buffer.indexOf("\n\n")) !== -1) {
+      const frame = buffer.slice(0, sep);
+      buffer = buffer.slice(sep + 2);
+      const line = frame.split("\n").find((l) => l.startsWith("data: "));
+      if (line) onEvent(JSON.parse(line.slice(6)));
+    }
+  }
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const file = $("file").files[0];
+  const text = $("text").value.trim();
+  if (!text && !file) return setError("Paste some text or choose a file.");
+
+  const fd = new FormData();
+  fd.append("text", text);
+  if (file) fd.append("file", file);
+  fd.append("output_format", $("format").value);
+  fd.append("target_lang", $("target").value);
+  fd.append("engine", $("engine").value);
+  fd.append("ratio", String(Number($("ratio").value) / 100));
+
+  setBusy(true);
+  setError("");
+  setProgress(2, "Starting…");
+  $("result").hidden = true;
+  try {
+    const res = await fetch("/api/summarize/stream", { method: "POST", body: fd });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || `Request failed (${res.status})`);
+    }
+    await readStream(res.body, handleEvent);
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setBusy(false);
+  }
+});
+
+function renderBars(id, rows, labelFn) {
+  const box = $(id);
+  if (!rows.length) { box.textContent = "No data yet."; return; }
+  const max = Math.max(...rows.map((r) => r.n), 1);
+  box.replaceChildren(...rows.map((r) => {
+    const row = el("div", "bar-row");
+    const track = el("div", "bar-track");
+    const fill = el("div", "bar-fill");
+    fill.style.width = (100 * r.n / max) + "%";
+    track.append(fill);
+    row.append(el("span", "", labelFn(r)), track, el("span", "", String(r.n)));
+    return row;
+  }));
+}
+
+async function loadDashboard() {
+  const a = await (await fetch("/api/analytics")).json();
+  $("k-total").textContent = a.total;
+  $("k-in").textContent = a.words_in.toLocaleString();
+  $("k-out").textContent = a.words_out.toLocaleString();
+  $("k-saved").textContent = a.words_saved_pct + "%";
+  $("k-tokens").textContent = a.tokens_saved.toLocaleString();
+  $("k-secs").textContent = a.avg_seconds + "s";
+  renderBars("c-lang", a.by_language, (r) => name(r.name));
+  renderBars("c-source", a.by_source, (r) => r.name);
+  renderBars("c-format", a.by_format, (r) => r.name);
+  renderBars("c-day", a.by_day, (r) => r.day.slice(5));
+}
+
+async function loadHistory() {
+  const rows = await (await fetch("/api/history?limit=50")).json();
+  const box = $("history-list");
+  if (!rows.length) { box.textContent = "No summaries yet. Create your first one!"; return; }
+  box.replaceChildren(...rows.map((h) => {
+    const btn = el("button", "history-item");
+    btn.type = "button";
+    btn.append(
+      el("div", "muted", `#${h.id} · ${new Date(h.created_at * 1000).toLocaleString()} · ${h.source_type} · ${name(h.detected_lang)}`),
+      el("div", "", h.summary.length > 180 ? h.summary.slice(0, 180) + "…" : h.summary),
+    );
+    btn.onclick = () => {
+      show("summarize");
+      renderResult({
+        id: h.id,
+        summary: h.summary,
+        chips: [`Input: ${name(h.detected_lang)}`, `Output: ${name(h.target_lang)}`,
+                `Format: ${h.output_format}`, `${h.compression}% shorter`],
+      });
+    };
+    return btn;
+  }));
+}
+
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
+$("ratio").addEventListener("input", (e) => { $("ratioLabel").textContent = e.target.value; });
+
+(async function init() {
+  const langs = await (await fetch("/api/languages")).json();
+  Object.assign(languages, langs);
+  for (const [code, label] of Object.entries(langs)) $("target").append(new Option(label, code));
+  show("summarize");
+})();
+</script>
+</body>
+</html>
